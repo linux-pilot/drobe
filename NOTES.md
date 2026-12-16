@@ -42,8 +42,9 @@ Device checks run on the connected phone via `adb` (uiautomator dump + input tap
 | 2 | pass (code landed with phase 1) | pass (emulator: white→White, black→Black, navy→Navy, red→Red, khaki→Beige, green→Green; tap on background→Gray) |
 | 3 | pass (HarmonyTest: spec table + hue wrap) | pass (emulator: white+navy → 95 Classic contrast, outfit saved and listed) |
 | 4 | pass (suggestion tests: 7-day filter, fallback, yesterday penalty, shoes, stable order) | pass (emulator: wore white+navy, clock +1 day → pair gone, white+beige 95→85; Show others pages; History shows the day) |
-| 5 | pending | pending |
+| 5 | pass | pass (emulator: alert at 20:30 → reboot → receiver re-planned it → notification at 20:32; next alarm set for next day; tap opens Today; denied permission shows a note, app works) |
 | 6 | pending | pending |
 
 ## Device
 - Connected phone (OnePlus CPH2487, Android 14) has a secure lock screen. I do not enter PINs, so checks run on the emulator `Medium_Phone_API_37.0` instead. Test photos are synthetic shirts (`white/black/navy/red/khaki/green.jpg`) pushed to the emulator's `Pictures/DrobeTest`.
+- Phase 5 test note: right after a fresh `adb install`, Android had not yet written the app's usage history to disk, so after a reboot it put Drobe in the "never used" standby bucket and deferred the inexact alarm. Real installs that were opened before a reboot are not affected. For the test I flushed usage stats (`dumpsys usagestats flush`) before rebooting.

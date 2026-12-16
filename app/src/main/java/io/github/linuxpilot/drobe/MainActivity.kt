@@ -1,6 +1,8 @@
 package io.github.linuxpilot.drobe
 
+import android.Manifest
 import android.os.Bundle
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -45,9 +47,15 @@ enum class Tab(val label: String, val icon: ImageVector) {
 private const val NO_EDIT = -1L
 
 class MainActivity : ComponentActivity() {
+    private val askNotify = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        Alerts.schedule(this)
+        if (savedInstanceState == null && Alerts.enabled(this) && !Alerts.canNotify(this) && Build.VERSION.SDK_INT >= 33) {
+            askNotify.launch(Manifest.permission.POST_NOTIFICATIONS) // denied is fine: the app works without it
+        }
         setContent { DrobeTheme { DrobeApp() } }
     }
 }
@@ -93,7 +101,7 @@ fun DrobeApp() {
             Tab.PAIR -> PairScreen(modifier)
             Tab.TODAY -> TodayScreen(modifier, onAddClothes = { tab = Tab.WARDROBE; editId = 0 })
             Tab.HISTORY -> HistoryScreen(modifier)
-            else -> Text(tab.label, modifier)
+            Tab.SETTINGS -> SettingsScreen(modifier)
         }
     }
 }
