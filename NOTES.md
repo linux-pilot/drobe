@@ -39,7 +39,7 @@ Device checks run on the connected phone via `adb` (uiautomator dump + input tap
 | Phase | Build+test | Device check |
 |---|---|---|
 | 1 | pass | pass (emulator API 37: item stays after force-stop + restart; camera cancel shows message) |
-| 2 | pending | pending |
+| 2 | pass (code landed with phase 1) | pass (emulator: white→White, black→Black, navy→Navy, red→Red, khaki→Beige, green→Green; tap on background→Gray) |
 | 3 | pending | pending |
 | 4 | pending | pending |
 | 5 | pending | pending |
