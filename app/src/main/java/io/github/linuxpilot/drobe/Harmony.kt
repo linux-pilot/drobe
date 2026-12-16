@@ -2,6 +2,7 @@ package io.github.linuxpilot.drobe
 
 import kotlin.math.abs
 import kotlin.math.min
+import kotlin.random.Random
 
 // HSL as the platform gives it (ColorUtils.colorToHSL): [H 0..360, S 0..1, L 0..1].
 
@@ -59,4 +60,29 @@ fun colorName(c: FloatArray): String {
         h < 290f -> "Purple"
         else -> "Pink"
     }
+}
+
+data class Suggestion(val top: Item, val bottom: Item, val shoes: Item?, val score: Int, val reason: String)
+
+/**
+ * Ranked outfits for [today] (epoch day). Pairs worn in the last 7 days are skipped unless nothing is left,
+ * items worn yesterday lose 10 each, and ties are shuffled with the date as seed so the list holds all day.
+ * Empty when there is no top or no bottom.
+ */
+fun suggest(items: List<Item>, logs: List<WearLog>, today: Long, hsl: (Int) -> FloatArray): List<Suggestion> {
+    val tops = items.filter { it.category == Category.TOP }
+    val bottoms = items.filter { it.category == Category.BOTTOM }
+    val shoes = items.filter { it.category == Category.SHOES }
+    val all = tops.flatMap { t -> bottoms.map { b -> t to b } }
+    val recent = logs.filter { it.date in today - 7 until today }.map { it.topId to it.bottomId }.toSet()
+    val yesterday = logs.find { it.date == today - 1 }?.let { setOfNotNull(it.topId, it.bottomId, it.shoesId) }.orEmpty()
+    return all.filter { (t, b) -> t.id to b.id !in recent }.ifEmpty { all }
+        .map { (t, b) ->
+            val (points, reason) = score(hsl(t.colorArgb), hsl(b.colorArgb))
+            val penalty = 10 * listOf(t.id, b.id).count { it in yesterday }
+            val shoe = shoes.maxByOrNull { score(hsl(it.colorArgb), hsl(b.colorArgb)).first }
+            Suggestion(t, b, shoe, points - penalty, reason)
+        }
+        .shuffled(Random(today))
+        .sortedByDescending { it.score } // stable sort keeps the date-seeded order for ties
 }

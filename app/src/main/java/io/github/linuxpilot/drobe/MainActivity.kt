@@ -91,6 +91,8 @@ fun DrobeApp() {
         when (tab) {
             Tab.WARDROBE -> WardrobeScreen(modifier, onAdd = { editId = 0 }, onEdit = { editId = it })
             Tab.PAIR -> PairScreen(modifier)
+            Tab.TODAY -> TodayScreen(modifier, onAddClothes = { tab = Tab.WARDROBE; editId = 0 })
+            Tab.HISTORY -> HistoryScreen(modifier)
             else -> Text(tab.label, modifier)
         }
     }
