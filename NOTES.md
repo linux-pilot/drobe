@@ -1,0 +1,49 @@
+# Drobe — notes
+
+Spec: `drobe.md` (CLAUDE.md calls it `OUTFIT_APP.md`; that file does not exist, `drobe.md` is the spec).
+
+## Implementation plan
+
+One Gradle module `app`, package `io.github.linuxpilot.drobe`. No DI, no ViewModels, no navigation library.
+
+| File | Holds |
+|---|---|
+| `Data.kt` | Room entities (`Item`, `Outfit`, `WearLog`), one DAO, `DrobeDb` singleton |
+| `Photos.kt` | Resize + save JPEG (1280 px), Palette color detection, 9x9 point sampling |
+| `Harmony.kt` | Pure Kotlin: `isNeutral`, `score`, `colorName`, `suggest` |
+| `MainActivity.kt` | Bottom bar with 5 tabs (Today, Wardrobe, Pair, History, Settings) |
+| `TodayScreen.kt` | Today suggestions, Wear this / Show others; History list |
+| `WardrobeScreen.kt` | Grid + filter + delete confirm; Add/Edit item screen |
+| `PairScreen.kt` | Pick top/bottom/shoes, score + reason, Save |
+| `Alarm.kt` | Prefs, schedule inexact alarm, receiver (alarm, boot, time change), notification |
+| `SettingsScreen.kt` | Alert time (TimePicker), on/off |
+| `test/HarmonyTest.kt` | Spec table + suggestion rules |
+
+Phases follow `drobe.md`: 1 project+Room+Wardrobe+Add, 2 color, 3 harmony+Pair, 4 Today+History, 5 notification, 6 release prep.
+Device checks run on the connected phone via `adb` (uiautomator dump + input tap).
+
+## Decisions (not in spec)
+- Versions: AGP 9.5.3 (built-in Kotlin), Kotlin 2.4.21, KSP 2.3.15, Compose BOM 2026.12.00, Room 2.8.5, Coil 3.7.0, Palette 1.1.0, Gradle 9.9.2. compileSdk/targetSdk 37.
+- Navigation: a `rememberSaveable` tab state instead of navigation-compose (fewer deps).
+- Data access: screens collect Room `Flow`s directly from the DB singleton; writes on `rememberCoroutineScope`.
+- WearLog `date` = epoch day (Long), unique index → "Wear this" uses REPLACE, one log per day.
+- "Worn in the last 7 days" = days today-7 .. today-1. Today's own log is not filtered, so the worn pair stays visible as "Worn today".
+- "Show others" pages to the next 3 suggestions (wraps around).
+- Shoes are optional everywhere; with no shoes the suggestion has none.
+- Edit item = change category and color (re-tap photo). Replacing the photo = delete + add.
+- POST_NOTIFICATIONS is asked on launch when alerts are on and on toggling alerts on.
+- Room schema exported to `app/schemas` for future non-destructive migrations.
+- GitHub repo `drobe` created **private** (safe default). Make it public when you release.
+
+## Phase status
+| Phase | Build+test | Device check |
+|---|---|---|
+| 1 | pass | pass (emulator API 37: item stays after force-stop + restart; camera cancel shows message) |
+| 2 | pending | pending |
+| 3 | pending | pending |
+| 4 | pending | pending |
+| 5 | pending | pending |
+| 6 | pending | pending |
+
+## Device
+- Connected phone (OnePlus CPH2487, Android 14) has a secure lock screen. I do not enter PINs, so checks run on the emulator `Medium_Phone_API_37.0` instead. Test photos are synthetic shirts (`white/black/navy/red/khaki/green.jpg`) pushed to the emulator's `Pictures/DrobeTest`.
