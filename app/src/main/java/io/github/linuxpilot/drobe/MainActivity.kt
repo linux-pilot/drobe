@@ -90,6 +90,7 @@ fun DrobeApp() {
         val modifier = Modifier.padding(padding)
         when (tab) {
             Tab.WARDROBE -> WardrobeScreen(modifier, onAdd = { editId = 0 }, onEdit = { editId = it })
+            Tab.PAIR -> PairScreen(modifier)
             else -> Text(tab.label, modifier)
         }
     }

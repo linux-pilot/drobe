@@ -40,7 +40,7 @@ Device checks run on the connected phone via `adb` (uiautomator dump + input tap
 |---|---|---|
 | 1 | pass | pass (emulator API 37: item stays after force-stop + restart; camera cancel shows message) |
 | 2 | pass (code landed with phase 1) | pass (emulator: white→White, black→Black, navy→Navy, red→Red, khaki→Beige, green→Green; tap on background→Gray) |
-| 3 | pending | pending |
+| 3 | pass (HarmonyTest: spec table + hue wrap) | pass (emulator: white+navy → 95 Classic contrast, outfit saved and listed) |
 | 4 | pending | pending |
 | 5 | pending | pending |
 | 6 | pending | pending |
