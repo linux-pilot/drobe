@@ -62,6 +62,13 @@ Approved design canvas: https://claude.ai/artifact/H6htVackLb1FEz6pmLbAsM (priva
 - Accessibility kept: color names next to every dot, radio/switch roles, headings, score read as text. Buttons use minimum heights so text grows at large font sizes.
 - Build+test: pass. Device check: pass (emulator API 37, light, dark, wallpaper colors, 200% font, edit + tap-to-pick, Pair score). README screenshots updated.
 
+## Auto-update (2026-12-17, v1.1.0)
+User asked for in-app updates from GitHub Releases. This overrides the spec's "no network permission".
+- `Update.kt`: GET `api.github.com/repos/linux-pilot/drobe/releases/latest` (HttpURLConnection + org.json, no new deps), compare tag with `versionName`, download the first `.apk` asset to `cache/updates/`, check SHA-256 against GitHub's `digest`, open the system installer (ACTION_VIEW + FileProvider). Android checks the signing key.
+- Settings: "Check for updates" switch (on by default) + "Check now". Auto check at most once a day after a successful check; errors stay silent.
+- Permissions added: INTERNET, REQUEST_INSTALL_PACKAGES. First update asks the user to allow installs from Drobe; Play Protect may ask to scan once.
+- Device check: pass (emulator API 37: release-signed build labelled 0.9.0 found v1.0.0, downloaded, checksum ok, installer → updated to 1.0.0; Settings "Check now" works). 1.0.0 users have no updater, so they install 1.1.0 by hand once.
+
 ## Shortcut ledger (`/ponytail-debt`)
 - `app/src/main/AndroidManifest.xml:7`, no backup/export. ceiling: uninstall deletes the wardrobe (Auto Backup only up to 25 MB). upgrade: add ZIP export in v2.
 - `Alarm.kt:45`, inexact alarm. ceiling: can be some minutes late. upgrade: setExactAndAllowWhileIdle if users need the minute.

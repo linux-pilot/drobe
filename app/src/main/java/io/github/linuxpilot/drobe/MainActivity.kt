@@ -51,6 +51,7 @@ class MainActivity : ComponentActivity() {
             var wallpaper by rememberSaveable { mutableStateOf(Look.wallpaper(context)) }
             DrobeTheme(wallpaper) {
                 DrobeApp(wallpaper, onWallpaper = { Look.setWallpaper(context, it); wallpaper = it })
+                AutoUpdateCheck()
             }
         }
     }

@@ -46,6 +46,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,6 +65,9 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import kotlinx.coroutines.launch
+import org.json.JSONException
+import java.io.IOException
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -166,8 +170,10 @@ fun SettingsScreen(modifier: Modifier, wallpaper: Boolean, onWallpaper: (Boolean
             }
         }
 
+        UpdatesCard()
+
         Text(
-            "Drobe works offline. No account, no ads.\nTip: $PHOTO_TIP",
+            "No account, no ads. Drobe only goes online to check GitHub for updates.\nTip: $PHOTO_TIP",
             Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
             style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant,
         )
@@ -182,6 +188,50 @@ fun SettingsScreen(modifier: Modifier, wallpaper: Boolean, onWallpaper: (Boolean
             text = { TimePicker(state) },
         )
     }
+}
+
+@Composable
+private fun UpdatesCard() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var auto by remember { mutableStateOf(Updates.enabled(context)) }
+    var checking by remember { mutableStateOf(false) }
+    var status by remember { mutableStateOf<String?>(null) }
+    var found by remember { mutableStateOf<Updates.Release?>(null) }
+    val c = MaterialTheme.colorScheme
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(c.surfaceContainer).padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(
+            Modifier.fillMaxWidth().toggleable(value = auto, role = Role.Switch) { auto = it; Updates.setEnabled(context, it) },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("Check for updates", Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp))
+            Switch(checked = auto, onCheckedChange = null)
+        }
+        Text(
+            "Once a day, looks for a new version on GitHub and offers to install it. You have version ${Updates.installedVersion(context)}.",
+            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp), color = c.onSurfaceVariant,
+        )
+        status?.let { Text(it, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold)) }
+        OutlinedButton(
+            enabled = !checking,
+            onClick = {
+                scope.launch {
+                    checking = true; status = "Checking…"
+                    status = try {
+                        found = Updates.check(context)
+                        if (found == null) "You have the latest version." else null
+                    } catch (_: IOException) { "Couldn't reach GitHub. Check your connection." }
+                    catch (_: JSONException) { "GitHub sent an answer Drobe can't read. Try again later." }
+                    checking = false
+                }
+            },
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        ) { Text("Check now") }
+    }
+    found?.let { UpdateDialog(it) { found = null } }
 }
 
 @Composable

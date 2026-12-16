@@ -2,7 +2,7 @@
 
 Drobe is a free, open-source Android app for your wardrobe. Photograph your clothes, and Drobe finds each item's color, stores it, and suggests outfits that go together.
 
-It works fully offline, with no account, no API key and no internet permission. Your photos never leave your phone.
+It works offline, with no account and no API key. Your photos never leave your phone. The only network use is a daily check for a new version on GitHub Releases, which you can turn off in Settings.
 
 | Today | Wardrobe | Add item | Pair |
 |---|---|---|---|
@@ -49,11 +49,13 @@ Signing values are read from environment variables. The keystore and passwords a
    ```
 4. Publish on GitHub Releases:
    ```bash
-   git tag v1.0 && git push origin v1.0
-   gh release create v1.0 app/build/outputs/apk/release/app-release.apk#Drobe-1.0.apk --title "Drobe 1.0" --notes "First release."
+   git tag v1.1.0 && git push origin v1.1.0
+   gh release create v1.1.0 app/build/outputs/apk/release/app-release.apk#drobe-1.1.0.apk --title "Drobe 1.1.0" --notes "What changed."
    ```
 
 For later releases, raise `versionCode` and `versionName` in `app/build.gradle.kts`.
+
+The in-app updater (from 1.1.0) reads the latest published release of this repo. It installs only if the tag (`v1.2.0`) is higher than the installed `versionName`, the release has one `.apk` asset, and the APK is signed with the same key. Drafts and pre-releases are ignored.
 
 ## Known limits (v1)
 - Color detection uses the center of the photo. There is no background removal.
