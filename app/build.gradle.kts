@@ -13,7 +13,7 @@ android {
         minSdk = 28
         targetSdk = 37
         versionCode = 1
-        versionName = "1.0"
+        versionName = "1.0.0"
     }
 
     // Release signing comes only from environment variables; nothing secret is stored in the repo.
