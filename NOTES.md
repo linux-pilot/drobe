@@ -43,7 +43,7 @@ Device checks run on the connected phone via `adb` (uiautomator dump + input tap
 | 3 | pass (HarmonyTest: spec table + hue wrap) | pass (emulator: white+navy → 95 Classic contrast, outfit saved and listed) |
 | 4 | pass (suggestion tests: 7-day filter, fallback, yesterday penalty, shoes, stable order) | pass (emulator: wore white+navy, clock +1 day → pair gone, white+beige 95→85; Show others pages; History shows the day) |
 | 5 | pass | pass (emulator: alert at 20:30 → reboot → receiver re-planned it → notification at 20:32; next alarm set for next day; tap opens Today; denied permission shows a note, app works) |
-| 6 | pending | pending |
+| 6 | pass (signing from env vars, README + screenshots, MIT, release steps) | release APK (R8, signed with SDK debug key for the test only) installed and smoke-tested on emulator. Real signing + GitHub Release: user (see README) |
 
 ## Device
 - Connected phone (OnePlus CPH2487, Android 14) has a secure lock screen. I do not enter PINs, so checks run on the emulator `Medium_Phone_API_37.0` instead. Test photos are synthetic shirts (`white/black/navy/red/khaki/green.jpg`) pushed to the emulator's `Pictures/DrobeTest`.
@@ -54,3 +54,17 @@ Device checks run on the connected phone via `adb` (uiautomator dump + input tap
 2. Notification text no longer promises "3 ideas".
 3. Added the spec's `ponytail:` backup note in the manifest (Auto Backup left on as free protection).
 4. Best shoes computed once per bottom instead of per pair.
+
+## Shortcut ledger (`/ponytail-debt`)
+- `app/src/main/AndroidManifest.xml:7`, no backup/export. ceiling: uninstall deletes the wardrobe (Auto Backup only up to 25 MB). upgrade: add ZIP export in v2.
+- `Alarm.kt:45`, inexact alarm. ceiling: can be some minutes late. upgrade: setExactAndAllowWhileIdle if users need the minute.
+- `Photos.kt:45`, center crop, no background removal. ceiling: busy backgrounds skew the color. upgrade: on-device segmentation if results are bad.
+- `WardrobeScreen.kt:176`, unsaved photo after process death. ceiling: one orphan JPEG per kill. upgrade: on start, delete `photos/` files no Item references.
+
+4 markers, 0 with no trigger.
+
+## Left for the user
+- Create the release keystore and passwords, build signed (`README.md` → Release), tag and `gh release create`.
+- The GitHub repo is private. Make it public when you want the app to be open source: `gh repo edit linux-pilot/drobe --visibility public --accept-visibility-change-consequences`.
+- Not checked on the physical phone (PIN lock). The debug APK was installed on it at the start, before I found the lock; uninstall it if you don't want it.
+- Not checked: a real camera photo (emulator camera only tested for cancel) and HEIC photos.

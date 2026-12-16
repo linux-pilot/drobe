@@ -1,0 +1,64 @@
+# Drobe
+
+Drobe is a free, open-source Android app for your wardrobe. Photograph your clothes, and Drobe finds each item's color, stores it, and suggests outfits that go together.
+
+It works fully offline, with no account, no API key and no internet permission. Your photos never leave your phone.
+
+| Today | Wardrobe | Add item | Pair |
+|---|---|---|---|
+| ![Today](docs/today.jpg) | ![Wardrobe](docs/wardrobe.jpg) | ![Add item](docs/add.jpg) | ![Pair](docs/pair.jpg) |
+
+## Features
+- **Today:** 3 outfit ideas a day. "Wear this" logs the outfit; "Show others" gives more. Pairs worn in the last 7 days are skipped.
+- **Wardrobe:** grid of your tops, bottoms and shoes, with a category filter. Edit or delete items.
+- **Add item:** take a photo or pick one. Drobe detects the main color; tap the photo to pick another point.
+- **Pair:** choose a top, a bottom and shoes, and see a match score and the reason.
+- **History:** what you wore, day by day.
+- **Morning alert:** an optional daily reminder at a time you choose (default 07:00).
+
+Tip: take photos in daylight, on a plain background.
+
+## Build
+Requirements: JDK 17+ and the Android SDK (compileSdk 37.2). Minimum Android version: 9 (API 28).
+
+```bash
+./gradlew assembleDebug test
+```
+
+The debug APK is in `app/build/outputs/apk/debug/`.
+
+## Release
+Signing values are read from environment variables. The keystore and passwords are never committed (`*.jks` and `*.keystore` are in `.gitignore`).
+
+1. Create a keystore once and keep it safe (you need it for every future update):
+   ```bash
+   keytool -genkeypair -v -keystore ~/drobe-release.jks -alias drobe -keyalg RSA -keysize 4096 -validity 10000
+   ```
+2. Set the variables and build:
+   ```bash
+   export DROBE_KEYSTORE=~/drobe-release.jks
+   export DROBE_KEYSTORE_PASSWORD='…'
+   export DROBE_KEY_ALIAS=drobe
+   export DROBE_KEY_PASSWORD='…'
+   ./gradlew clean assembleRelease
+   ```
+   Without these variables, `assembleRelease` builds an unsigned APK.
+3. Check the signature:
+   ```bash
+   $ANDROID_HOME/build-tools/36.0.0/apksigner verify --print-certs app/build/outputs/apk/release/app-release.apk
+   ```
+4. Publish on GitHub Releases:
+   ```bash
+   git tag v1.0 && git push origin v1.0
+   gh release create v1.0 app/build/outputs/apk/release/app-release.apk#Drobe-1.0.apk --title "Drobe 1.0" --notes "First release."
+   ```
+
+For later releases, raise `versionCode` and `versionName` in `app/build.gradle.kts`.
+
+## Known limits (v1)
+- Color detection uses the center of the photo. There is no background removal.
+- The morning alert is inexact and can be a few minutes late.
+- There is no export. Uninstalling deletes the wardrobe.
+
+## License
+[MIT](LICENSE)

@@ -16,8 +16,22 @@ android {
         versionName = "1.0"
     }
 
+    // Release signing comes only from environment variables; nothing secret is stored in the repo.
+    val keystore = System.getenv("DROBE_KEYSTORE")
+    signingConfigs {
+        create("release") {
+            if (keystore != null) {
+                storeFile = file(keystore)
+                storePassword = System.getenv("DROBE_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("DROBE_KEY_ALIAS")
+                keyPassword = System.getenv("DROBE_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = if (keystore != null) signingConfigs.getByName("release") else null
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
