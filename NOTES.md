@@ -71,8 +71,8 @@ Approved design canvas: https://claude.ai/artifact/H6htVackLb1FEz6pmLbAsM (priva
 4 markers, 0 with no trigger.
 
 ## Left for the user
-- Create the release keystore and passwords, build signed (`README.md` → Release), tag and `gh release create`.
-- Repo made public on 2026-12-16 (user request). Version set to 1.0.0; signed APK still waits on the keystore.
+- Repo made public on 2026-12-16 (user request).
+- v1.0.0 released 2026-12-16. At the user's request Claude made the signing key: `~/drobe-release.jks` (alias `drobe`), password in `~/drobe-release.pass` (both outside the repo, mode 600). Back up both: losing them means no updates to installed copies. Cert SHA-256 `6cb14a4969deaf838f7834a858181767765acb113cd08e8f511beec8d147a68e`.
 - Not checked on the physical phone (PIN lock). The debug APK was installed on it at the start, before I found the lock; uninstall it if you don't want it.
 - Not checked: a real camera photo (emulator camera only tested for cancel) and HEIC photos.
 - `Theme.kt`, downloadable fonts. ceiling: without Google Play services (or before the first download) text uses the system font. upgrade: bundle the TTFs in `res/font`.
