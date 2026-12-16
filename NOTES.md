@@ -48,3 +48,9 @@ Device checks run on the connected phone via `adb` (uiautomator dump + input tap
 ## Device
 - Connected phone (OnePlus CPH2487, Android 14) has a secure lock screen. I do not enter PINs, so checks run on the emulator `Medium_Phone_API_37.0` instead. Test photos are synthetic shirts (`white/black/navy/red/khaki/green.jpg`) pushed to the emulator's `Pictures/DrobeTest`.
 - Phase 5 test note: right after a fresh `adb install`, Android had not yet written the app's usage history to disk, so after a reboot it put Drobe in the "never used" standby bucket and deferred the inexact alarm. Real installs that were opened before a reboot are not affected. For the test I flushed usage stats (`dumpsys usagestats flush`) before rebooting.
+
+## Audit after phase 5 (fixed)
+1. Today cached the date; after a night in the background "Wear this" overwrote yesterday's log. Now redraws on resume and reads the date at tap time. Checked on emulator.
+2. Notification text no longer promises "3 ideas".
+3. Added the spec's `ponytail:` backup note in the manifest (Auto Backup left on as free protection).
+4. Best shoes computed once per bottom instead of per pair.

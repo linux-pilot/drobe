@@ -75,13 +75,13 @@ fun suggest(items: List<Item>, logs: List<WearLog>, today: Long, hsl: (Int) -> F
     val shoes = items.filter { it.category == Category.SHOES }
     val all = tops.flatMap { t -> bottoms.map { b -> t to b } }
     val recent = logs.filter { it.date in today - 7 until today }.map { it.topId to it.bottomId }.toSet()
+    val bestShoes = bottoms.associateWith { b -> shoes.maxByOrNull { score(hsl(it.colorArgb), hsl(b.colorArgb)).first } }
     val yesterday = logs.find { it.date == today - 1 }?.let { setOfNotNull(it.topId, it.bottomId, it.shoesId) }.orEmpty()
     return all.filter { (t, b) -> t.id to b.id !in recent }.ifEmpty { all }
         .map { (t, b) ->
             val (points, reason) = score(hsl(t.colorArgb), hsl(b.colorArgb))
             val penalty = 10 * listOf(t.id, b.id).count { it in yesterday }
-            val shoe = shoes.maxByOrNull { score(hsl(it.colorArgb), hsl(b.colorArgb)).first }
-            Suggestion(t, b, shoe, points - penalty, reason)
+            Suggestion(t, b, bestShoes[b], points - penalty, reason)
         }
         .shuffled(Random(today))
         .sortedByDescending { it.score } // stable sort keeps the date-seeded order for ties

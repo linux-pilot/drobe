@@ -62,7 +62,7 @@ object Alerts {
         val n = NotificationCompat.Builder(c, CHANNEL)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setContentTitle("Your outfit for today")
-            .setContentText("Open Drobe to see 3 outfit ideas.")
+            .setContentText("See today's outfit ideas.")
             .setContentIntent(open)
             .setAutoCancel(true)
             .build()

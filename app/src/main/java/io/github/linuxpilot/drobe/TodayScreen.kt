@@ -24,6 +24,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -36,6 +38,8 @@ fun TodayScreen(modifier: Modifier, onAddClothes: () -> Unit) {
     val items by remember { dao.items() }.collectAsState(initial = null)
     val logs by remember { dao.wearLogs() }.collectAsState(initial = null)
     var page by rememberSaveable { mutableIntStateOf(0) }
+    // Reading the lifecycle state redraws on every resume, so the date is fresh after a night in the background.
+    LocalLifecycleOwner.current.lifecycle.currentStateAsState().value
     val today = LocalDate.now().toEpochDay()
     val all = items ?: return
     val history = logs ?: return
@@ -66,7 +70,8 @@ fun TodayScreen(modifier: Modifier, onAddClothes: () -> Unit) {
                     }
                     if (isWorn) Text("Worn today", color = MaterialTheme.colorScheme.primary)
                     else Button(onClick = {
-                        scope.launch { dao.insert(WearLog(topId = s.top.id, bottomId = s.bottom.id, shoesId = s.shoes?.id, date = today)) }
+                        val date = LocalDate.now().toEpochDay() // never the cached day: that would overwrite yesterday's log
+                        scope.launch { dao.insert(WearLog(topId = s.top.id, bottomId = s.bottom.id, shoesId = s.shoes?.id, date = date)) }
                     }) { Text("Wear this") }
                 }
             }
