@@ -55,6 +55,13 @@ Device checks run on the connected phone via `adb` (uiautomator dump + input tap
 3. Added the spec's `ponytail:` backup note in the manifest (Auto Backup left on as free protection).
 4. Best shoes computed once per bottom instead of per pair.
 
+## Redesign "fit check" (2026-12-16)
+Approved design canvas: https://claude.ai/artifact/H6htVackLb1FEz6pmLbAsM (private to the owner).
+- `Theme.kt`: brand light/dark color schemes (lilac surfaces, lime accent, ink main action), Bricolage Grotesque + Inter as downloadable Google Fonts, rounded shapes, cookie score badge, line icons drawn from SVG paths.
+- Decisions: brand colors are the default; Settings has "Match my wallpaper" (Android 12+, stored in prefs `look`). Wardrobe tab label is "Closet". History adds a "this week" strip and month headers for past months. Tapping a smaller pick on Today makes it the main pick, so every pick can still be worn. "Turn on" in the notifications note opens the app's notification settings.
+- Accessibility kept: color names next to every dot, radio/switch roles, headings, score read as text. Buttons use minimum heights so text grows at large font sizes.
+- Build+test: pass. Device check: pass (emulator API 37, light, dark, wallpaper colors, 200% font, edit + tap-to-pick, Pair score). README screenshots updated.
+
 ## Shortcut ledger (`/ponytail-debt`)
 - `app/src/main/AndroidManifest.xml:7`, no backup/export. ceiling: uninstall deletes the wardrobe (Auto Backup only up to 25 MB). upgrade: add ZIP export in v2.
 - `Alarm.kt:45`, inexact alarm. ceiling: can be some minutes late. upgrade: setExactAndAllowWhileIdle if users need the minute.
@@ -68,3 +75,4 @@ Device checks run on the connected phone via `adb` (uiautomator dump + input tap
 - The GitHub repo is private. Make it public when you want the app to be open source: `gh repo edit linux-pilot/drobe --visibility public --accept-visibility-change-consequences`.
 - Not checked on the physical phone (PIN lock). The debug APK was installed on it at the start, before I found the lock; uninstall it if you don't want it.
 - Not checked: a real camera photo (emulator camera only tested for cancel) and HEIC photos.
+- `Theme.kt`, downloadable fonts. ceiling: without Google Play services (or before the first download) text uses the system font. upgrade: bundle the TTFs in `res/font`.
