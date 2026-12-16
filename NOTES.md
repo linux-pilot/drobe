@@ -72,7 +72,7 @@ Approved design canvas: https://claude.ai/artifact/H6htVackLb1FEz6pmLbAsM (priva
 
 ## Left for the user
 - Create the release keystore and passwords, build signed (`README.md` → Release), tag and `gh release create`.
-- The GitHub repo is private. Make it public when you want the app to be open source: `gh repo edit linux-pilot/drobe --visibility public --accept-visibility-change-consequences`.
+- Repo made public on 2026-12-16 (user request). Version set to 1.0.0; signed APK still waits on the keystore.
 - Not checked on the physical phone (PIN lock). The debug APK was installed on it at the start, before I found the lock; uninstall it if you don't want it.
 - Not checked: a real camera photo (emulator camera only tested for cancel) and HEIC photos.
 - `Theme.kt`, downloadable fonts. ceiling: without Google Play services (or before the first download) text uses the system font. upgrade: bundle the TTFs in `res/font`.
