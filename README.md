@@ -47,11 +47,27 @@ Signing values are read from environment variables. The keystore and passwords a
    ```bash
    $ANDROID_HOME/build-tools/36.0.0/apksigner verify --print-certs app/build/outputs/apk/release/app-release.apk
    ```
-4. Publish on GitHub Releases:
+4. Publish on GitHub Releases by hand:
    ```bash
    git tag v1.1.0 && git push origin v1.1.0
    gh release create v1.1.0 app/build/outputs/apk/release/app-release.apk#drobe-1.1.0.apk --title "Drobe 1.1.0" --notes "What changed."
    ```
+
+### Release from GitHub Actions
+`.github/workflows/release.yml` runs on every pushed `v*` tag. It checks that the tag matches `versionName`, runs the tests, builds and signs the APK, checks it carries the Drobe release certificate, and publishes `drobe-<version>.apk` as the release. The tag message becomes the release notes.
+
+One-time setup, the four repository secrets:
+```bash
+base64 -i ~/drobe-release.jks | gh secret set DROBE_KEYSTORE_BASE64 -R linux-pilot/drobe
+gh secret set DROBE_KEYSTORE_PASSWORD -R linux-pilot/drobe < ~/drobe-release.pass
+gh secret set DROBE_KEY_PASSWORD -R linux-pilot/drobe < ~/drobe-release.pass
+gh secret set DROBE_KEY_ALIAS -R linux-pilot/drobe --body drobe
+```
+
+Each release: raise `versionCode` and `versionName`, commit, then:
+```bash
+git tag -a v1.2.0 -m "What changed in 1.2.0" && git push origin main v1.2.0
+```
 
 For later releases, raise `versionCode` and `versionName` in `app/build.gradle.kts`.
 
