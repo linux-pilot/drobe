@@ -173,7 +173,7 @@ fun SettingsScreen(modifier: Modifier, wallpaper: Boolean, onWallpaper: (Boolean
         UpdatesCard()
 
         Text(
-            "No account, no ads. Drobe only goes online to check GitHub for updates.\nTip: $PHOTO_TIP",
+            "No account, no ads. Your photos stay on your phone. Drobe goes online for app updates, to download the background remover, and to look up color names you type.\nTip: $PHOTO_TIP",
             Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
             style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant,
         )
