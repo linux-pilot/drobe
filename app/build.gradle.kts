@@ -34,7 +34,7 @@ android {
             signingConfig = if (keystore != null) signingConfigs.getByName("release") else null
             isMinifyEnabled = true
             isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
     buildFeatures { compose = true }
@@ -54,7 +54,7 @@ dependencies {
     implementation("androidx.room:room-runtime:2.8.5")
     implementation("androidx.room:room-ktx:2.8.5")
     ksp("androidx.room:room-compiler:2.8.5")
-    implementation("androidx.palette:palette-ktx:1.1.0")
+    implementation("com.google.android.gms:play-services-mlkit-subject-segmentation:16.0.0-beta1")
     implementation("io.coil-kt.coil3:coil-compose:3.7.0")
     testImplementation("junit:junit:4.13.2")
 }

@@ -59,7 +59,7 @@ object Updates {
     fun due(c: Context) = enabled(c) && System.currentTimeMillis() - prefs(c).getLong("checked", 0) > DAY_MS
     fun installedVersion(c: Context): String = c.packageManager.getPackageInfo(c.packageName, 0).versionName ?: "0"
 
-    private fun open(url: String) = (URL(url).openConnection() as HttpURLConnection).apply {
+    fun open(url: String) = (URL(url).openConnection() as HttpURLConnection).apply {
         connectTimeout = 15_000; readTimeout = 30_000
         if (responseCode != HttpURLConnection.HTTP_OK) { disconnect(); throw IOException("HTTP $responseCode") }
     }

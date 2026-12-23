@@ -2,7 +2,12 @@
 
 Drobe is a free, open-source Android app for your wardrobe. Photograph your clothes, and Drobe finds each item's color, stores it, and suggests outfits that go together.
 
-It works offline, with no account and no API key. Your photos never leave your phone. The only network use is a daily check for a new version on GitHub Releases, which you can turn off in Settings.
+No account, no API key. Your photos never leave your phone: colors and backgrounds are worked out on the device.
+
+Drobe uses the network only for:
+- a daily check for a new version on GitHub Releases (you can turn it off in Settings);
+- the background removal model, downloaded once by Google Play services. It is Google's ML Kit, which also sends Google [usage and diagnostic data](https://developers.google.com/ml-kit/android-data-disclosure), but not your photos;
+- a color name you type that is not in the built-in list. Only that name is sent, to [color.pizza](https://github.com/meodai/color-names).
 
 | Today | Wardrobe | Add item | Pair |
 |---|---|---|---|
@@ -11,7 +16,7 @@ It works offline, with no account and no API key. Your photos never leave your p
 ## Features
 - **Today:** 3 outfit ideas a day. "Wear this" logs the outfit; "Show others" gives more. Pairs worn in the last 7 days are skipped.
 - **Wardrobe:** grid of your tops, bottoms and shoes, with a category filter. Edit or delete items.
-- **Add item:** take a photo or pick one. Drobe detects the main color; tap the photo to pick another point.
+- **Add item:** take a photo or pick one. Drobe removes the background (you can put it back before saving) and names the main color, down to shades like "Dark olive green". Wrong color? Tap the photo, or type a color name and Drobe finds its color code.
 - **Pair:** choose a top, a bottom and shoes, and see a match score and the reason.
 - **History:** what you wore, day by day.
 - **Morning alert:** an optional daily reminder at a time you choose (default 07:00).
@@ -74,7 +79,8 @@ For later releases, raise `versionCode` and `versionName` in `app/build.gradle.k
 The in-app updater (from 1.1.0) reads the latest published release of this repo. It installs only if the tag (`v1.2.0`) is higher than the installed `versionName`, the release has one `.apk` asset, and the APK is signed with the same key. Drafts and pre-releases are ignored.
 
 ## Known limits (v1)
-- Color detection uses the center of the photo. There is no background removal.
+- Background removal needs Google Play services, and internet the first time. Without them the photo is kept as it is, and the color comes from its center.
+- Pieces saved before background removal keep their old photo. To change it, add the piece again.
 - The morning alert is inexact and can be a few minutes late.
 - There is no export. Uninstalling deletes the wardrobe.
 

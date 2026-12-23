@@ -9,8 +9,9 @@ One Gradle module `app`, package `io.github.linuxpilot.drobe`. No DI, no ViewMod
 | File | Holds |
 |---|---|
 | `Data.kt` | Room entities (`Item`, `Outfit`, `WearLog`), one DAO, `DrobeDb` singleton |
-| `Photos.kt` | Resize + save JPEG (1280 px), Palette color detection, 9x9 point sampling |
-| `Harmony.kt` | Pure Kotlin: `isNeutral`, `score`, `colorName`, `suggest` |
+| `Photos.kt` | Resize + save (1280 px), background removal (ML Kit), color detection, 9x9 point sampling |
+| `Harmony.kt` | Pure Kotlin: `isNeutral`, `score`, `suggest` |
+| `Colors.kt` | Named clothing colors, `colorName`, `dominantColor`, online name lookup |
 | `MainActivity.kt` | Bottom bar with 5 tabs (Today, Wardrobe, Pair, History, Settings) |
 | `TodayScreen.kt` | Today suggestions, Wear this / Show others; History list |
 | `WardrobeScreen.kt` | Grid + filter + delete confirm; Add/Edit item screen |
@@ -69,13 +70,22 @@ User asked for in-app updates from GitHub Releases. This overrides the spec's "n
 - Permissions added: INTERNET, REQUEST_INSTALL_PACKAGES. First update asks the user to allow installs from Drobe; Play Protect may ask to scan once.
 - Device check: pass (emulator API 37: release-signed build labelled 0.9.0 found v1.0.0, downloaded, checksum ok, installer → updated to 1.0.0; Settings "Check now" works). 1.0.0 users have no updater, so they install 1.1.0 by hand once.
 
-## Shortcut ledger (`/ponytail-debt`)
-- `app/src/main/AndroidManifest.xml:7`, no backup/export. ceiling: uninstall deletes the wardrobe (Auto Backup only up to 25 MB). upgrade: add ZIP export in v2.
-- `Alarm.kt:45`, inexact alarm. ceiling: can be some minutes late. upgrade: setExactAndAllowWhileIdle if users need the minute.
-- `Photos.kt:45`, center crop, no background removal. ceiling: busy backgrounds skew the color. upgrade: on-device segmentation if results are bad.
-- `WardrobeScreen.kt:176`, unsaved photo after process death. ceiling: one orphan JPEG per kill. upgrade: on start, delete `photos/` files no Item references.
+## Background removal and color names (2026-12-23, not released yet)
+User asked for automatic background removal, finer color names, and typing a color name that is looked up online.
+- Background: ML Kit subject segmentation (`play-services-mlkit-subject-segmentation` 16.0.0-beta1, the only version). On device, small APK cost. The model comes from Play services; the app requests it itself because it is not installed from the Play Store. If it fails or the phone is offline before the first download, the original photo is kept with a message.
+- Cut-outs are trimmed, saved as WebP with transparency, and shown on a fixed light backdrop so black and white clothes both show in either theme. "Show background" swaps to the original until Save; Save deletes the other file.
+- Color: Palette removed. Main color = the shade with the most look-alikes in OKLab, garment pixels only. Name = nearest of about 65 clothing colors in OKLab. Existing pieces get the new names automatically.
+- Typed names: built-in list, then `api.color.pizza/v1/names/?name=`. It matches loosely, so only an exact name is applied; otherwise the user picks from 4 look-alikes or keeps the current color under that name. The typed name is stored in `Item.customName` (Room 1 to 2, auto migration).
+- `proguard-rules.pro`: needed, or background removal fails in release builds only (R8 strips ML Kit's registrar constructors).
+- Unsaved photos older than a day are deleted on start.
+- Build+test: pass. Device check: pass on emulator API 37, debug and R8 release: update from the old version keeps its piece, olive on wood, gray on checked blanket, black on wood, dark theme, typo, unknown name, offline lookup.
+- Not checked: photos of real clothes, the physical phone, a phone without Play services.
 
-4 markers, 0 with no trigger.
+## Shortcut ledger (`/ponytail-debt`)
+- `app/src/main/AndroidManifest.xml:12`, no backup/export. ceiling: uninstall deletes the wardrobe (Auto Backup only up to 25 MB). upgrade: add ZIP export in v2.
+- `Alarm.kt:45`, inexact alarm. ceiling: can be some minutes late. upgrade: setExactAndAllowWhileIdle if users need the minute.
+
+3 markers (the third, `Theme.kt` fonts, is at the end of this file), 0 with no trigger.
 
 ## Left for the user
 - Repo made public on 2026-12-16 (user request).

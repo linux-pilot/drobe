@@ -2,6 +2,7 @@ package io.github.linuxpilot.drobe
 
 import android.graphics.Bitmap
 import android.net.Uri
+import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -36,6 +37,8 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
@@ -49,6 +52,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -80,6 +84,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -96,7 +102,8 @@ val Category.label get() = name.lowercase().replaceFirstChar { it.uppercase() }
 
 fun hsl(argb: Int) = FloatArray(3).also { ColorUtils.colorToHSL(argb, it) }
 
-fun colorName(argb: Int) = colorName(hsl(argb))
+/** Behind photos without background: light in both themes, so white and black clothes both stand out. */
+private val PhotoBackdrop = Color(0xFFE4DFEC)
 
 const val PHOTO_TIP = "Shoot in daylight, on a plain background."
 
@@ -116,9 +123,9 @@ fun ColorDot(argb: Int, size: Int, modifier: Modifier = Modifier) {
 fun ItemPhoto(item: Item, modifier: Modifier = Modifier, shape: Shape = MaterialTheme.shapes.large) {
     AsyncImage(
         model = File(item.photoPath),
-        contentDescription = "${colorName(item.colorArgb)} ${item.category.label.lowercase()}",
-        contentScale = ContentScale.Crop,
-        modifier = modifier.clip(shape).background(MaterialTheme.colorScheme.surfaceContainerLowest),
+        contentDescription = "${item.colorLabel} ${item.category.label.lowercase()}",
+        contentScale = if (item.photoPath.endsWith(".webp")) ContentScale.Fit else ContentScale.Crop, // cut-outs are trimmed already
+        modifier = modifier.clip(shape).background(PhotoBackdrop),
     )
 }
 
@@ -176,7 +183,7 @@ fun WardrobeScreen(modifier: Modifier, onAdd: () -> Unit, onEdit: (Long) -> Unit
                         ItemPhoto(item, Modifier.fillMaxWidth().aspectRatio(1f))
                         Row(Modifier.padding(start = 6.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                             ColorDot(item.colorArgb, 12)
-                            Text(colorName(item.colorArgb), Modifier.padding(start = 6.dp), style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp))
+                            Text(item.colorLabel, Modifier.padding(start = 6.dp), style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp))
                         }
                     }
                 }
@@ -205,6 +212,10 @@ fun ItemScreen(itemId: Long, onDone: () -> Unit) {
     val isNew = itemId == 0L
 
     var photoPath by rememberSaveable { mutableStateOf<String?>(null) }
+    var otherPath by rememberSaveable { mutableStateOf<String?>(null) } // new item: the same photo with/without background
+    var customName by rememberSaveable { mutableStateOf<String?>(null) }
+    var picked by rememberSaveable { mutableStateOf(false) } // color chosen by the user, not detected
+    var askName by rememberSaveable { mutableStateOf(false) }
     var color by rememberSaveable { mutableIntStateOf(0) }
     var category by rememberSaveable { mutableStateOf<Category?>(null) }
     var message by rememberSaveable { mutableStateOf<String?>(null) }
@@ -215,17 +226,16 @@ fun ItemScreen(itemId: Long, onDone: () -> Unit) {
 
     LaunchedEffect(itemId) {
         if (!isNew && photoPath == null) dao.item(itemId)?.let {
-            photoPath = it.photoPath; color = it.colorArgb; category = it.category
+            photoPath = it.photoPath; color = it.colorArgb; category = it.category; customName = it.customName
         }
     }
     LaunchedEffect(photoPath) {
         bitmap = photoPath?.let { path -> withContext(Dispatchers.IO) { runCatching { loadPhoto(path) }.getOrNull() } }
     }
 
-    // A new item's photo is only kept if the user saves.
-    // ponytail: if the process dies before Save, the photo file is orphaned. Upgrade: on start, delete photos/ files no Item references.
+    // A new item's photo is only kept if the user saves. What is missed here goes on a later start (deleteUnusedPhotos).
     fun leave() {
-        if (isNew) photoPath?.let { File(it).delete() }
+        if (isNew) listOfNotNull(photoPath, otherPath).forEach { File(it).delete() }
         onDone()
     }
     BackHandler { leave() }
@@ -241,16 +251,34 @@ fun ItemScreen(itemId: Long, onDone: () -> Unit) {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
                     val file = savePhoto(context, uri)
-                    val c = try { detectColor(loadPhoto(file.path)) } catch (e: Exception) { file.delete(); throw e }
-                    file.path to c
+                    try {
+                        val cut = runCatching { removeBackground(context, file) }.onFailure { Log.w("Drobe", "Background removal failed", it) } // failing here must not cost the user the photo
+                        val shown = cut.getOrNull() ?: file
+                        val note = when {
+                            cut.isFailure -> "Could not remove the background. The first time needs internet and Google Play services."
+                            cut.getOrNull() == null -> "Kept the background: no clear piece of clothing found."
+                            else -> null
+                        }
+                        NewPhoto(shown.path, file.path.takeIf { shown != file }, detectColor(loadPhoto(shown.path)), note)
+                    } catch (e: Exception) { file.delete(); throw e }
                 }
             }
             if (uri == cameraUri) cameraFile.delete() // full-size original no longer needed
             busy = false
-            result.onSuccess { (path, c) ->
-                photoPath?.let { File(it).delete() } // replacing an unsaved photo
-                photoPath = path; color = c; message = null; tap = null
+            result.onSuccess {
+                listOfNotNull(photoPath, otherPath).forEach { old -> File(old).delete() } // replacing an unsaved photo
+                photoPath = it.path; otherPath = it.otherPath; color = it.color; message = it.note
+                tap = null; picked = false; customName = null
             }.onFailure { message = "Could not read that photo. Nothing was saved." }
+        }
+    }
+
+    /** Shows the photo with or without its background. The color follows unless the user chose one. */
+    fun swapPhoto() {
+        val next = otherPath ?: return
+        otherPath = photoPath; photoPath = next; tap = null
+        if (!picked) scope.launch {
+            withContext(Dispatchers.IO) { runCatching { detectColor(loadPhoto(next)) }.getOrNull() }?.let { if (photoPath == next && !picked) color = it }
         }
     }
 
@@ -281,7 +309,7 @@ fun ItemScreen(itemId: Long, onDone: () -> Unit) {
 
             val bmp = bitmap
             if (bmp != null) {
-                Box(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge).background(c.surfaceContainer), contentAlignment = Alignment.Center) {
+                Box(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge).background(if (bmp.hasAlpha()) PhotoBackdrop else c.surfaceContainer), contentAlignment = Alignment.Center) {
                     Box(Modifier.heightIn(max = 360.dp).aspectRatio(bmp.width.toFloat() / bmp.height)) {
                         Image(
                             bitmap = bmp.asImageBitmap(),
@@ -291,8 +319,7 @@ fun ItemScreen(itemId: Long, onDone: () -> Unit) {
                                 detectTapGestures { o ->
                                     val x = (o.x / size.width * bmp.width).toInt().coerceIn(0, bmp.width - 1)
                                     val y = (o.y / size.height * bmp.height).toInt().coerceIn(0, bmp.height - 1)
-                                    color = colorAt(bmp, x, y)
-                                    tap = o
+                                    colorAt(bmp, x, y)?.let { color = it; tap = o; picked = true; customName = null }
                                 }
                             },
                         )
@@ -309,6 +336,14 @@ fun ItemScreen(itemId: Long, onDone: () -> Unit) {
                     ) {
                         Icon(DrobeIcons.Target, null, Modifier.size(14.dp), tint = Color.White)
                         Text("Wrong color? Tap the clothes", Modifier.padding(start = 6.dp), color = Color.White, style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp))
+                    }
+                    if (otherPath != null) Surface(
+                        onClick = { swapPhoto() }, enabled = !busy, shape = CircleShape, color = c.surfaceContainerLowest,
+                        modifier = Modifier.align(Alignment.BottomStart).padding(14.dp).heightIn(min = 48.dp),
+                    ) {
+                        Box(Modifier.padding(horizontal = 16.dp), Alignment.Center) {
+                            Text(if (bmp.hasAlpha()) "Show background" else "Hide background", style = MaterialTheme.typography.labelLarge)
+                        }
                     }
                     if (isNew) Row(Modifier.align(Alignment.BottomEnd).padding(14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         RoundButton(DrobeIcons.Camera, "Retake photo", enabled = !busy) { camera.launch(cameraUri) }
@@ -333,7 +368,7 @@ fun ItemScreen(itemId: Long, onDone: () -> Unit) {
                     }
                 }
             }
-            if (busy) Text("Reading photo…", color = c.onSurfaceVariant)
+            if (busy) Text("Removing the background… The first time can take a minute.", color = c.onSurfaceVariant)
             message?.let { Text(it, color = c.error, modifier = Modifier.semantics { contentDescription = it }) }
 
             if (bmp != null) Row(
@@ -343,14 +378,15 @@ fun ItemScreen(itemId: Long, onDone: () -> Unit) {
             ) {
                 Box(Modifier.size(48.dp).border(2.dp, c.onSurface, CircleShape).padding(4.dp).clip(CircleShape).background(Color(color)))
                 Column(Modifier.weight(1f)) {
-                    Text(if (tap == null) "Detected color" else "Picked color", style = MaterialTheme.typography.labelMedium, color = c.onSurfaceVariant)
-                    Text(colorName(color), style = MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp))
+                    Text(if (picked || customName != null) "Your color" else "Detected color", style = MaterialTheme.typography.labelMedium, color = c.onSurfaceVariant)
+                    Text(customName ?: colorName(color), style = MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp))
+                    if (isNeutral(hsl(color))) Text(
+                        "neutral · goes with lots",
+                        Modifier.padding(top = 4.dp).clip(CircleShape).background(c.tertiary).padding(horizontal = 12.dp, vertical = 6.dp),
+                        color = c.onTertiary, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                    )
                 }
-                if (isNeutral(hsl(color))) Text(
-                    "neutral · goes with lots",
-                    Modifier.clip(CircleShape).background(c.tertiary).padding(horizontal = 12.dp, vertical = 6.dp),
-                    color = c.onTertiary, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                )
+                TextButton(onClick = { askName = true }, enabled = !busy, modifier = Modifier.heightIn(min = 48.dp)) { Text("Name it") }
             }
 
             Text("What is it?", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp))
@@ -390,8 +426,9 @@ fun ItemScreen(itemId: Long, onDone: () -> Unit) {
                     val cat = category ?: return@Button
                     busy = true // blocks a second tap from inserting a duplicate row sharing this photo
                     scope.launch {
-                        if (isNew) dao.insert(Item(photoPath = path, category = cat, colorArgb = color))
-                        else dao.item(itemId)?.let { dao.update(it.copy(category = cat, colorArgb = color)) }
+                        if (isNew) dao.insert(Item(photoPath = path, category = cat, colorArgb = color, customName = customName))
+                        else dao.item(itemId)?.let { dao.update(it.copy(category = cat, colorArgb = color, customName = customName)) }
+                        otherPath?.let { File(it).delete() } // only the version shown is kept
                         onDone()
                     }
                 },
@@ -401,6 +438,12 @@ fun ItemScreen(itemId: Long, onDone: () -> Unit) {
             }
         }
     }
+
+    if (askName) ColorNameDialog(
+        current = color,
+        onDismiss = { askName = false },
+        onPick = { color = it.argb; customName = it.name; picked = true; tap = null; askName = false },
+    )
 
     if (askDelete) {
         AlertDialog(
@@ -419,6 +462,66 @@ fun ItemScreen(itemId: Long, onDone: () -> Unit) {
             dismissButton = { TextButton(onClick = { askDelete = false }) { Text("Cancel") } },
         )
     }
+}
+
+/** A photo just added: [otherPath] is the original when the background was removed. */
+private class NewPhoto(val path: String, val otherPath: String?, val color: Int, val note: String?)
+
+/** The user types a color name; its color code is looked up. Without an exact match, they choose from look-alikes or keep [current]. */
+@Composable
+private fun ColorNameDialog(current: Int, onDismiss: () -> Unit, onPick: (NamedColor) -> Unit) {
+    val scope = rememberCoroutineScope()
+    var name by rememberSaveable { mutableStateOf("") }
+    var choices by remember { mutableStateOf<List<NamedColor>>(emptyList()) }
+    var note by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    fun find() {
+        val typed = name.trim()
+        if (typed.isEmpty() || busy) return
+        busy = true
+        scope.launch {
+            val found = withContext(Dispatchers.IO) { runCatching { findColors(typed) } }
+            busy = false
+            val exact = found.getOrNull()?.firstOrNull { sameName(it.name, typed) }
+            if (exact != null) { onPick(exact); return@launch }
+            choices = found.getOrDefault(emptyList()).take(4) + NamedColor(typed, current)
+            note = when {
+                found.isFailure -> "Could not look it up. Check your connection and try again, or keep the current color."
+                choices.size == 1 -> "No color has that name. Keep the current color under this name?"
+                else -> "No exact match. Which one is it?"
+            }
+        }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Name this color") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it.take(40); choices = emptyList(); note = null },
+                    label = { Text("Color name") },
+                    placeholder = { Text("Dark olive green") },
+                    singleLine = true,
+                    enabled = !busy,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { find() }),
+                )
+                Text(if (busy) "Looking it up…" else note ?: "Drobe looks up the color code for the name.")
+                choices.forEachIndexed { i, choice ->
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(MaterialTheme.shapes.small).clickable(role = Role.Button) { onPick(choice) },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        ColorDot(choice.argb, 28)
+                        Text(if (i == choices.lastIndex) "${choice.name} (current color)" else choice.name, Modifier.padding(start = 12.dp))
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(enabled = name.isNotBlank() && !busy, onClick = { find() }) { Text("Find") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
 }
 
 /** White round icon button that sits on a photo. */

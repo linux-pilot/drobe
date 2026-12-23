@@ -24,6 +24,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import android.os.Build
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 enum class Tab(val label: String, val icon: ImageVector) {
     TODAY("Today", DrobeIcons.Today),
@@ -43,6 +46,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         Alerts.schedule(this)
+        lifecycleScope.launch(Dispatchers.IO) { deleteUnusedPhotos(applicationContext) }
         if (savedInstanceState == null && Alerts.enabled(this) && !Alerts.canNotify(this) && Build.VERSION.SDK_INT >= 33) {
             askNotify.launch(Manifest.permission.POST_NOTIFICATIONS) // denied is fine: the app works without it
         }

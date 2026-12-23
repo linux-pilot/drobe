@@ -40,28 +40,6 @@ fun score(top: FloatArray, bottom: FloatArray): Pair<Int, String> {
     }
 }
 
-/** Plain color name shown next to every swatch. */
-fun colorName(c: FloatArray): String {
-    val (h, s, l) = c
-    return when {
-        l < 0.15f -> "Black"
-        l > 0.88f -> "White"
-        s < 0.12f -> if (l < 0.4f) "Dark gray" else "Gray"
-        h in 200f..250f && l < 0.35f -> "Navy"
-        h in 25f..55f && s < 0.50f && l > 0.50f -> "Beige"
-        h in 200f..230f && s < 0.55f -> "Denim"
-        h in 10f..45f && l < 0.40f -> "Brown"
-        h < 15f || h >= 335f -> if (l > 0.70f) "Pink" else "Red"
-        h < 40f -> "Orange"
-        h < 65f -> "Yellow"
-        h < 165f -> "Green"
-        h < 195f -> "Teal"
-        h < 255f -> "Blue"
-        h < 290f -> "Purple"
-        else -> "Pink"
-    }
-}
-
 data class Suggestion(val top: Item, val bottom: Item, val shoes: Item?, val score: Int, val reason: String)
 
 /**

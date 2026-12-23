@@ -130,7 +130,7 @@ fun PairScreen(modifier: Modifier) {
                             Text("match score", style = MaterialTheme.typography.labelMedium, color = c.inverseOnSurface.copy(alpha = 0.8f))
                             Text(reason, style = MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp, lineHeight = 25.sp), color = c.inverseOnSurface)
                             Text(
-                                listOfNotNull(top, bottom, shoes).joinToString(" + ") { colorName(it.colorArgb) },
+                                listOfNotNull(top, bottom, shoes).joinToString(" + ") { it.colorLabel },
                                 style = MaterialTheme.typography.bodySmall, color = c.inverseOnSurface.copy(alpha = 0.8f),
                             )
                         }

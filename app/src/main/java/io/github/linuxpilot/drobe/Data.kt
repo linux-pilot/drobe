@@ -1,6 +1,7 @@
 package io.github.linuxpilot.drobe
 
 import android.content.Context
+import androidx.room.AutoMigration
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Delete
@@ -15,6 +16,7 @@ import androidx.room.RoomDatabase
 import androidx.room.Transaction
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import java.io.File
 
 enum class Category { TOP, BOTTOM, SHOES }
@@ -26,7 +28,11 @@ data class Item(
     val category: Category,
     val colorArgb: Int,
     val createdAt: Long = System.currentTimeMillis(),
-)
+    /** Color name typed by the user; null means the name follows from [colorArgb]. */
+    val customName: String? = null,
+) {
+    val colorLabel get() = customName ?: colorName(colorArgb)
+}
 
 @Entity
 data class Outfit(
@@ -87,7 +93,7 @@ interface DrobeDao {
     suspend fun insert(log: WearLog)
 }
 
-@Database(entities = [Item::class, Outfit::class, WearLog::class], version = 1)
+@Database(entities = [Item::class, Outfit::class, WearLog::class], version = 2, autoMigrations = [AutoMigration(from = 1, to = 2)])
 abstract class DrobeDb : RoomDatabase() {
     abstract fun dao(): DrobeDao
 
@@ -105,4 +111,12 @@ abstract class DrobeDb : RoomDatabase() {
 suspend fun deleteItem(context: Context, item: Item) {
     DrobeDb.dao(context).delete(item)
     File(item.photoPath).delete()
+}
+
+/** Deletes photos of pieces that were never saved (app closed mid-add). Only day-old ones: an open add screen may still use a newer file. */
+suspend fun deleteUnusedPhotos(context: Context) {
+    val dayAgo = System.currentTimeMillis() - 24 * 60 * 60 * 1000L
+    val files = photoDir(context).listFiles { f -> f.lastModified() < dayAgo }.orEmpty()
+    val used = DrobeDb.dao(context).items().first().map { File(it.photoPath).name }.toSet()
+    files.filter { it.name !in used }.forEach { it.delete() }
 }

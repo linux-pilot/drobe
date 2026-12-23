@@ -191,7 +191,7 @@ private fun HeroCard(s: Suggestion, worn: Boolean, onWear: () -> Unit, onShowOth
             }
             Text(s.reason, Modifier.padding(top = 14.dp, bottom = 8.dp), style = MaterialTheme.typography.titleLarge, color = c.onPrimaryContainer)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOfNotNull(s.top, s.bottom, s.shoes).forEach { ColorChip(it.colorArgb) }
+                listOfNotNull(s.top, s.bottom, s.shoes).forEach { ColorChip(it) }
             }
             Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (worn) {
@@ -224,13 +224,13 @@ private fun HeroCard(s: Suggestion, worn: Boolean, onWear: () -> Unit, onShowOth
 
 /** Color dot plus name in a small pill. */
 @Composable
-private fun ColorChip(argb: Int) {
+private fun ColorChip(item: Item) {
     Row(
         Modifier.heightIn(min = 28.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerLowest).padding(start = 6.dp, end = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ColorDot(argb, 16)
-        Text(colorName(argb), Modifier.padding(start = 6.dp), style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp))
+        ColorDot(item.colorArgb, 16)
+        Text(item.colorLabel, Modifier.padding(start = 6.dp), style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp))
     }
 }
 
