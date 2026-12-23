@@ -91,6 +91,7 @@ User asked for automatic background removal, finer color names, and typing a col
 - Repo made public on 2026-12-16 (user request).
 - v1.0.0 released 2026-12-16. v1.1.0 (auto-update) released 2026-12-17, same key. At the user's request Claude made the signing key: `~/drobe-release.jks` (alias `drobe`), password in `~/drobe-release.pass` (both outside the repo, mode 600). Back up both: losing them means no updates to installed copies. Cert SHA-256 `6cb14a4969deaf838f7834a858181767765acb113cd08e8f511beec8d147a68e`.
 - v1.2.0 released 2026-12-23, same key, signed on the Mac: the repo has no `DROBE_*` secrets yet, so the release workflow cannot sign. The version commit has `[skip ci]` to keep it from failing. To use the workflow, add the four secrets (README). Checked on emulator: public 1.1.0 with a piece, updated to 1.2.0.
+- v1.2.1 released 2026-12-23, by hand like 1.2.0: the Settings text now lists everything Drobe goes online for.
 - Not checked on the physical phone (PIN lock). 2026-12-17: at the user's request the debug copy (1 item) was uninstalled and signed 1.1.0 installed; it starts without a crash, flows not driven there.
 - Not checked: a real camera photo (emulator camera only tested for cancel) and HEIC photos.
 - `Theme.kt`, downloadable fonts. ceiling: without Google Play services (or before the first download) text uses the system font. upgrade: bundle the TTFs in `res/font`.

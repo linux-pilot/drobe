@@ -12,8 +12,8 @@ android {
         applicationId = "io.github.linuxpilot.drobe"
         minSdk = 28
         targetSdk = 37
-        versionCode = 3
-        versionName = "1.2.0"
+        versionCode = 4
+        versionName = "1.2.1"
     }
 
     // Release signing comes only from environment variables; nothing secret is stored in the repo.
