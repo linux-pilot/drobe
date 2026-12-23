@@ -70,7 +70,7 @@ User asked for in-app updates from GitHub Releases. This overrides the spec's "n
 - Permissions added: INTERNET, REQUEST_INSTALL_PACKAGES. First update asks the user to allow installs from Drobe; Play Protect may ask to scan once.
 - Device check: pass (emulator API 37: release-signed build labelled 0.9.0 found v1.0.0, downloaded, checksum ok, installer → updated to 1.0.0; Settings "Check now" works). 1.0.0 users have no updater, so they install 1.1.0 by hand once.
 
-## Background removal and color names (2026-12-23, not released yet)
+## Background removal and color names (2026-12-23, v1.2.0)
 User asked for automatic background removal, finer color names, and typing a color name that is looked up online.
 - Background: ML Kit subject segmentation (`play-services-mlkit-subject-segmentation` 16.0.0-beta1, the only version). On device, small APK cost. The model comes from Play services; the app requests it itself because it is not installed from the Play Store. If it fails or the phone is offline before the first download, the original photo is kept with a message.
 - Cut-outs are trimmed, saved as WebP with transparency, and shown on a fixed light backdrop so black and white clothes both show in either theme. "Show background" swaps to the original until Save; Save deletes the other file.
@@ -90,6 +90,7 @@ User asked for automatic background removal, finer color names, and typing a col
 ## Left for the user
 - Repo made public on 2026-12-16 (user request).
 - v1.0.0 released 2026-12-16. v1.1.0 (auto-update) released 2026-12-17, same key. At the user's request Claude made the signing key: `~/drobe-release.jks` (alias `drobe`), password in `~/drobe-release.pass` (both outside the repo, mode 600). Back up both: losing them means no updates to installed copies. Cert SHA-256 `6cb14a4969deaf838f7834a858181767765acb113cd08e8f511beec8d147a68e`.
+- v1.2.0 released 2026-12-23, same key, signed on the Mac: the repo has no `DROBE_*` secrets yet, so the release workflow cannot sign. The version commit has `[skip ci]` to keep it from failing. To use the workflow, add the four secrets (README). Checked on emulator: public 1.1.0 with a piece, updated to 1.2.0.
 - Not checked on the physical phone (PIN lock). 2026-12-17: at the user's request the debug copy (1 item) was uninstalled and signed 1.1.0 installed; it starts without a crash, flows not driven there.
 - Not checked: a real camera photo (emulator camera only tested for cancel) and HEIC photos.
 - `Theme.kt`, downloadable fonts. ceiling: without Google Play services (or before the first download) text uses the system font. upgrade: bundle the TTFs in `res/font`.
